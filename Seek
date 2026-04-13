@@ -1,0 +1,286 @@
+-- Blundersss_ on dc
+local PetSpawner = {}
+
+-- Pet configurations
+local PETS = {
+    Common = {
+        {Name = "Dog", Rarity = "Common", Color = BrickColor.new("Brown"), Speed = 16},
+        {Name = "Cat", Rarity = "Common", Color = BrickColor.new("White"), Speed = 18},
+        {Name = "Mouse", Rarity = "Common", Color = BrickColor.new("Gray"), Speed = 20}
+    },
+    Uncommon = {
+        {Name = "Rabbit", Rarity = "Uncommon", Color = BrickColor.new("White"), Speed = 22},
+        {Name = "Fox", Rarity = "Uncommon", Color = BrickColor.new("Bright orange"), Speed = 24}
+    },
+    Rare = {
+        {Name = "Panda", Rarity = "Rare", Color = BrickColor.new("Black"), Speed = 20},
+        {Name = "Penguin", Rarity = "Rare", Color = BrickColor.new("Black"), Speed = 18}
+    },
+    UltraRare = {
+        {Name = "Unicorn", Rarity = "Ultra-Rare", Color = BrickColor.new("Magenta"), Speed = 30},
+        {Name = "Dragon", Rarity = "Ultra-Rare", Color = BrickColor.new("Bright red"), Speed = 28}
+    },
+    Legendary = {
+        {Name = "Shadow Dragon", Rarity = "Legendary", Color = BrickColor.new("Really black"), Speed = 35},
+        {Name = "Frost Dragon", Rarity = "Legendary", Color = BrickColor.new("Cyan"), Speed = 34}
+    }
+}
+
+-- Function to get random pet based on rarity chances
+function PetSpawner.GetRandomPet()
+    local random = math.random(1, 100)
+    local rarity = ""
+    
+    -- Rarity chances (Adopt Me inspired)
+    if random <= 45 then -- 45% chance
+        rarity = "Common"
+    elseif random <= 70 then -- 25% chance
+        rarity = "Uncommon"
+    elseif random <= 85 then -- 15% chance
+        rarity = "Rare"
+    elseif random <= 97 then -- 12% chance
+        rarity = "UltraRare"
+    else -- 3% chance
+        rarity = "Legendary"
+    end
+    
+    local pets = PETS[rarity]
+    local selectedPet = pets[math.random(1, #pets)]
+    selectedPet.Rarity = rarity
+    
+    return selectedPet
+end
+
+-- Main spawner function
+function PetSpawner.SpawnPet(player, spawnLocation)
+    if not player or not spawnLocation then
+        warn("Invalid player or spawn location")
+        return nil
+    end
+    
+    -- Get random pet data
+    local petData = PetSpawner.GetRandomPet()
+    if not petData then return nil end
+    
+    -- Create pet model
+    local pet = Instance.new("Model")
+    pet.Name = petData.Name .. "_" .. player.Name
+    
+    -- Create humanoid
+    local humanoid = Instance.new("Humanoid")
+    humanoid.MaxHealth = 100
+    humanoid.Health = 100
+    humanoid.WalkSpeed = petData.Speed
+    humanoid.JumpPower = 50
+    humanoid.Parent = pet
+    
+    -- Create primary part
+    local primaryPart = Instance.new("Part")
+    primaryPart.Name = "HumanoidRootPart"
+    primaryPart.Size = Vector3.new(2, 2, 1)
+    primaryPart.Shape = Enum.PartType.Block
+    primaryPart.Anchored = false
+    primaryPart.CanCollide = true
+    primaryPart.BrickColor = petData.Color
+    primaryPart.Material = Enum.Material.SmoothPlastic
+    primaryPart.Position = spawnLocation.Position + Vector3.new(0, 2, 0)
+    primaryPart.Parent = pet
+    
+    -- Create head
+    local head = Instance.new("Part")
+    head.Name = "Head"
+    head.Size = Vector3.new(1.5, 1.5, 1.5)
+    head.Shape = Enum.PartType.Ball
+    head.Anchored = false
+    head.CanCollide = true
+    head.BrickColor = petData.Color
+    head.Material = Enum.Material.SmoothPlastic
+    head.Parent = pet
+    
+    -- Create torso
+    local torso = Instance.new("Part")
+    torso.Name = "Torso"
+    torso.Size = Vector3.new(1.5, 1.5, 1)
+    torso.Anchored = false
+    torso.CanCollide = true
+    torso.BrickColor = petData.Color
+    torso.Material = Enum.Material.SmoothPlastic
+    torso.Parent = pet
+    
+    -- Create legs
+    for i = 1, 2 do
+        local leg = Instance.new("Part")
+        leg.Name = "Leg" .. i
+        leg.Size = Vector3.new(0.5, 1, 0.5)
+        leg.Anchored = false
+        leg.CanCollide = true
+        leg.BrickColor = petData.Color
+        leg.Material = Enum.Material.SmoothPlastic
+        leg.Parent = pet
+    end
+    
+    -- Weld parts together
+    local weld1 = Instance.new("Weld")
+    weld1.Part0 = primaryPart
+    weld1.Part1 = torso
+    weld1.C0 = CFrame.new(0, -0.5, 0)
+    weld1.Parent = torso
+    
+    local weld2 = Instance.new("Weld")
+    weld2.Part0 = torso
+    weld2.Part1 = head
+    weld2.C0 = CFrame.new(0, 0.8, 0)
+    weld2.Parent = head
+    
+    -- Set primary part
+    pet.PrimaryPart = primaryPart
+    
+    -- Add pet attributes
+    pet:SetAttribute("Owner", player.Name)
+    pet:SetAttribute("PetName", petData.Name)
+    pet:SetAttribute("Rarity", petData.Rarity)
+    pet:SetAttribute("Age", "Newborn")
+    pet:SetAttribute("XP", 0)
+    
+    -- Add click detector for interaction
+    local clickDetector = Instance.new("ClickDetector")
+    clickDetector.Parent = primaryPart
+    
+    -- Interaction script
+    clickDetector.MouseClick:Connect(function(clickingPlayer)
+        if clickingPlayer == player then
+            PetSpawner.InteractWithPet(clickingPlayer, pet)
+        else
+            clickingPlayer:Chat("Nice pet! Can I pet it?")
+        end
+    end)
+    
+    -- Add particle effects based on rarity
+    if petData.Rarity == "Legendary" then
+        local attachment = Instance.new("Attachment")
+        attachment.Parent = head
+        
+        local particleEmitter = Instance.new("ParticleEmitter")
+        particleEmitter.Parent = attachment
+        particleEmitter.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+        particleEmitter.Rate = 50
+        particleEmitter.SpreadAngle = Vector2.new(360, 360)
+        particleEmitter.VelocityInheritance = 0
+        particleEmitter.Lifetime = NumberRange.new(0.5)
+        particleEmitter.Speed = NumberRange.new(2)
+        particleEmitter.Enabled = true
+    end
+    
+    pet.Parent = workspace
+    
+    -- Auto-follow player
+    PetSpawner.StartFollowBehavior(pet, player)
+    
+    -- Notify player
+    player:Chat("You spawned a " .. petData.Rarity .. " " .. petData.Name .. "!")
+    
+    return pet
+end
+
+-- Pet follow behavior
+function PetSpawner.StartFollowBehavior(pet, player)
+    spawn(function()
+        while pet and pet.Parent and player and player.Character and player.Character:FindFirstChild("HumanoidRootPart") do
+            task.wait(0.1)
+            
+            if pet.PrimaryPart and player.Character.HumanoidRootPart then
+                local petPos = pet.PrimaryPart.Position
+                local playerPos = player.Character.HumanoidRootPart.Position
+                local distance = (playerPos - petPos).Magnitude
+                
+                if distance > 8 then -- Teleport if too far
+                    pet:PivotTo(CFrame.new(playerPos + Vector3.new(2, 0, 0)))
+                elseif distance > 3 then -- Walk towards player
+                    local direction = (playerPos - petPos).Unit
+                    local humanoid = pet:FindFirstChild("Humanoid")
+                    if humanoid then
+                        humanoid:MoveTo(playerPos)
+                    end
+                end
+            end
+        end
+    end)
+end
+
+-- Pet interaction function
+function PetSpawner.InteractWithPet(player, pet)
+    local petName = pet:GetAttribute("PetName")
+    local petAge = pet:GetAttribute("Age")
+    local currentXP = pet:GetAttribute("XP") or 0
+    
+    -- Gain XP
+    local newXP = currentXP + 5
+    pet:SetAttribute("XP", newXP)
+    
+    -- Age up logic
+    local ageStages = {
+        Newborn = 0,
+        Junior = 25,
+        PreTeen = 50,
+        Teen = 75,
+        PostTeen = 100,
+        FullGrown = 125
+    }
+    
+    for age, requiredXP in pairs(ageStages) do
+        if newXP >= requiredXP and pet:GetAttribute("Age") == age and age ~= "FullGrown" then
+            pet:SetAttribute("Age", age)
+            player:Chat("Your " .. petName .. " grew up to " .. age .. "!")
+            break
+        end
+    end
+    
+    -- Play animation/pet effect
+    local petHumanoid = pet:FindFirstChild("Humanoid")
+    if petHumanoid then
+        petHumanoid.Jump = true
+    end
+    
+    player:Chat("*pets " .. petName .. "* +5 XP")
+    
+    -- Visual effect
+    local billboard = Instance.new("BillboardGui")
+    billboard.Size = UDim2.new(0, 100, 0, 30)
+    billboard.StudsOffset = Vector3.new(0, 2, 0)
+    billboard.Parent = pet.PrimaryPart
+    
+    local textLabel = Instance.new("TextLabel")
+    textLabel.Size = UDim2.new(1, 0, 1, 0)
+    textLabel.BackgroundTransparency = 1
+    textLabel.Text = "+5 XP!"
+    textLabel.TextColor3 = Color3.new(0, 1, 0)
+    textLabel.TextScaled = true
+    textLabel.Parent = billboard
+    
+    task.wait(1)
+    billboard:Destroy()
+end
+
+-- Example usage:
+--[[
+-- Create spawn point
+local spawnPart = Instance.new("Part")
+spawnPart.Size = Vector3.new(4, 1, 4)
+spawnPart.BrickColor = BrickColor.new("Bright green")
+spawnPart.Anchored = true
+spawnPart.CanCollide = false
+spawnPart.Transparency = 0.5
+spawnPart.Position = Vector3.new(0, 0, 0)
+spawnPart.Parent = workspace
+
+-- Spawn pet when player touches spawn point
+spawnPart.Touched:Connect(function(hit)
+    local player = game.Players:GetPlayerFromCharacter(hit.Parent)
+    if player then
+        PetSpawner.SpawnPet(player, spawnPart)
+        spawnPart:Destroy() -- Optional: remove spawn point after use
+    end
+end)
+--]]
+
+return PetSpawner
